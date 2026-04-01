@@ -1,0 +1,32 @@
+
+List<String> names = new List<String>{
+    'Amanda Hill','Anna Wiggins','Arlene Peirto','Brenda Giles','Carrie-Leigh Daniels','Chris Boaz','Darin Miller','Emma McClelland','Eric McGaffin',
+    'James Cabezas','Jeremy Burcher','Jin-Eu Ooi','Joanne Willimas-Fuller','Jordan Baker','Julian Fasi','Komathi Silvarajoo','Kory Graham','Kris Emerton-Jones',
+    'Kristen Cassidy','Kristina Bradley','Lauren Cooper','Lucas Hopkins','Lyanna Adam','Nico Bruel','Owen Ford','Paul Vogt','Pedro Quiros','Rebecca Angus',
+    'Rebekah Jackson','Romy Fresco','Ronald Harvey','Ruth Frayne','Ryann Tighe','Sarah Benson','Sophia The','Tang Eng Tee','Tina Du','Toby Dummett',
+    'Zoe Fish','Corey Magruder','Nick Tzannos','Joe Bencel'
+};
+List<User> users = [SELECT Id, Name, IsActive FROM User WHERE Name IN :names];
+if(users.isEmpty()){ return; }
+
+Set<Id> usersIdsToDeactivate = new Set<Id>();
+List<User> usersToDeactivate = new List<User>();
+
+for (User u : users){
+    u.IsActive = false;
+    usersIdsToDeactivate.add(u.Id);
+    usersToDeactivate.add(u);
+}
+
+List<PermissionSetAssignment> psaToDelete = [SELECT Id FROM PermissionSetAssignment WHERE AssigneeId IN :usersIdsToDeactivate];
+List<PermissionSetLicenseAssign> plaToDelete = [SELECT Id FROM PermissionSetLicenseAssign WHERE AssigneeId IN :usersIdsToDeactivate];
+
+
+Database.SaveResult[] userResults = Database.update(usersToDeactivate, false);
+Database.DeleteResult[] deleteResults = Database.delete(psaToDelete, false);
+Database.DeleteResult[] plaDeleteResults = Database.delete(plaToDelete, false);
+
+
+System.debug('Users Updated: ' + userResults.size());
+System.debug('Permission Sets Removed: ' + deleteResults.size());
+System.debug('PSL Assignments Removed: ' + plaDeleteResults.size());
